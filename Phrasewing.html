@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>PhraseWing - ATC Radio Training</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<meta name="theme-color" content="#1e3a8a">
+
+
+
+<!-- PWA Manifest -->
+
+<link rel="manifest" href="data:application/json,{
+
+  &quot;name&quot;:&quot;PhraseWing&quot;,
+
+  &quot;short_name&quot;:&quot;PhraseWing&quot;,
+
+  &quot;start_url&quot;:&quot;.&quot;,
+
+  &quot;display&quot;:&quot;standalone&quot;,
+
+  &quot;background_color&quot;:&quot;#0a1f3d&quot;,
+
+  &quot;theme_color&quot;:&quot;#1e3a8a&quot;,
+
+  &quot;icons&quot;:[{
+
+    &quot;src&quot;:&quot;https://via.placeholder.com/192x192/1e3a8a/ffffff?text=✈️&quot;,
+
+    &quot;sizes&quot;:&quot;192x192&quot;,
+
+    &quot;type&quot;:&quot;image/png&quot;
+
+  }]
+
+}">
+
+<style>
+
+  /* your existing styles */
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <h1>✈️ PhraseWing</h1>
+
+  <div>Master Pilot-ATC Radio Communications</div>
+
+</header>
+
+<div class="container">
+
+  <div id="home">
+
+    <h2>Daily Streak: <span id="streak">0</span> 🔥</h2>
+
+    <p>Level <span id="level">1</span> | XP: <span id="xp">0</span></p>
+
+    <div class="hearts">❤️❤️❤️</div>
+
+    <button onclick="startLesson()">Start Lesson 1: Ground Communications</button>
+
+    <button onclick="showProgress()">Progress & Topics</button>
+
+  </div>
+
+
+
+  <div id="lesson" style="display:none;">
+
+    <h2 id="lessonTitle"></h2>
+
+    <div id="questionArea"></div>
+
+    <button onclick="checkAnswer()">Submit</button>
+
+    <button onclick="nextQuestion()">Next</button>
+
+    <p id="feedback"></p>
+
+  </div>
+
+</div>
+
+
+
+<script>
+
+// Data - Real phraseology examples
+
+const lessons = [
+
+  {
+
+    title: "Ground Communications",
+
+    questions: [
+
+      {
+
+        type: "multiple",
+
+        prompt: "You are at the ramp and want to taxi. What do you say?",
+
+        options: ["Ground, Cessna 123AB, request taxi", "Taxi please now", "Hello tower, ready to go"],
+
+        answer: 0,
+
+        audio: "Ground, Cessna one two three alpha bravo, request taxi."
+
+      },
+
+      {
+
+        type: "speak",
+
+        prompt: "ATC says: 'Cessna 123AB, taxi to holding point A1'. Repeat back.",
+
+        answer: "Taxi to holding point A1, Cessna 123AB"
+
+      }
+
+    ]
+
+  },
+
+  // Add more lessons here...
+
+];
+
+
+
+let currentLesson = 0;
+
+let currentQuestion = 0;
+
+let xp = 0;
+
+let streak = 5; // demo
+
+let hearts = 3;
+
+
+
+function startLesson() {
+
+  document.getElementById('home').style.display = 'none';
+
+  document.getElementById('lesson').style.display = 'block';
+
+  currentQuestion = 0;
+
+  loadQuestion();
+
+}
+
+
+
+function loadQuestion() {
+
+  const q = lessons[currentLesson].questions[currentQuestion];
+
+  document.getElementById('lessonTitle').textContent = lessons[currentLesson].title;
+
+  let html = `<p><strong>${q.prompt}</strong></p>`;
+
+  
+
+  if (q.type === "multiple") {
+
+    q.options.forEach((opt, i) => {
+
+      html += `<button onclick="selectOption(${i})">${opt}</button>`;
+
+    });
+
+  } else if (q.type === "speak") {
+
+    html += `<button onclick="speak('${q.audio || q.answer}')">🔊 Listen to ATC</button><br>`;
+
+    html += `<input type="text" id="speakInput" placeholder="Type or speak your reply">`;
+
+  }
+
+  
+
+  document.getElementById('questionArea').innerHTML = html;
+
+  document.getElementById('feedback').textContent = '';
+
+}
+
+
+
+function speak(text) {
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.rate = 0.9; // radio-like
+
+  speechSynthesis.speak(utterance);
+
+}
+
+
+
+let selected = null;
+
+function selectOption(i) { selected = i; }
+
+
+
+function checkAnswer() {
+
+  const q = lessons[currentLesson].questions[currentQuestion];
+
+  let correct = false;
+
+  
+
+  if (q.type === "multiple") {
+
+    correct = selected === q.answer;
+
+  } else {
+
+    const input = document.getElementById('speakInput').value.trim().toLowerCase();
+
+    correct = input.includes(q.answer.toLowerCase());
+
+  }
+
+  
+
+  if (correct) {
+
+    document.getElementById('feedback').innerHTML = '<span class="correct">✅ Excellent! +10 XP</span>';
+
+    xp += 10;
+
+    updateStats();
+
+  } else {
+
+    hearts--;
+
+    document.getElementById('feedback').innerHTML = `<span class="wrong">❌ Try again. Correct: ${q.answer}</span>`;
+
+  }
+
+}
+
+
+
+function nextQuestion() {
+
+  currentQuestion++;
+
+  if (currentQuestion >= lessons[currentLesson].questions.length) {
+
+    alert("Lesson Complete! +50 XP");
+
+    xp += 50;
+
+    updateStats();
+
+    document.getElementById('lesson').style.display = 'none';
+
+    document.getElementById('home').style.display = 'block';
+
+  } else {
+
+    loadQuestion();
+
+  }
+
+}
+
+
+
+function updateStats() {
+
+  document.getElementById('xp').textContent = xp;
+
+  document.getElementById('streak').textContent = streak;
+
+}
+
+
+
+function showProgress() {
+
+  alert("More lessons coming: Takeoff, Landing, Emergencies, etc.\n\nKeep practicing daily!");
+
+}
+
+
+
+// Init
+
+updateStats();
+
+</script>
+
+</body>
+
+</html>
+
